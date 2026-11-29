@@ -26,9 +26,17 @@ const orderSchema = new mongoose.Schema({
     required: true,
     min: 0
   },
+  deliveryAddress: {
+    type: String,
+    default: ''
+  },
+  notes: {
+    type: String,
+    default: ''
+  },
   status: {
     type: String,
-    enum: ['pending', 'confirmed', 'shipped', 'completed'],
+    enum: ['pending', 'confirmed', 'shipped', 'completed', 'cancelled'],
     default: 'pending'
   }
 }, { timestamps: true });
