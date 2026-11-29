@@ -34,13 +34,21 @@ const cropSchema = new mongoose.Schema({
     type: String,
     default: 'Local farm'
   },
+  image: {
+    type: String,
+    default: ''
+  },
+  description: {
+    type: String,
+    default: ''
+  },
   harvestDate: {
     type: Date,
     default: Date.now
   },
   status: {
     type: String,
-    enum: ['available', 'reserved', 'sold'],
+    enum: ['available', 'hidden', 'sold', 'reserved'],
     default: 'available'
   }
 }, { timestamps: true });

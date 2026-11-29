@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Sprout, ArrowRight, Loader2, AlertCircle, CheckCircle } from 'lucide-react';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -11,10 +11,12 @@ export default function Login() {
     name: '',
     email: '',
     password: '',
-    role: 'buyer'
+    role: 'buyer',
+    phone: '',
+    address: ''
   });
-  const [message, setMessage] = useState('');
-  const [token, setToken] = useState(null);
+  const [message, setMessage] = useState({ text: '', type: '' });
+  const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const handleChange = (e) => {
@@ -23,10 +25,11 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setMessage('');
+    setMessage({ text: '', type: '' });
+    setLoading(true);
 
     const endpoint = isLogin ? '/api/auth/login' : '/api/auth/register';
-    const payload = isLogin 
+    const payload = isLogin
       ? { email: formData.email, password: formData.password }
       : formData;
 
@@ -40,7 +43,10 @@ export default function Login() {
       const data = await res.json();
 
       if (!res.ok) {
-        setMessage(data.message || data.error || 'Something went wrong');
+        setMessage({
+          text: data.message || data.error || 'Authentication failed. Please verify credentials.',
+          type: 'error'
+        });
         return;
       }
 
@@ -48,59 +54,95 @@ export default function Login() {
         localStorage.setItem('token', data.token);
         localStorage.setItem('role', data.user.role);
         localStorage.setItem('name', data.user.name);
-        
-        if (data.user.role === 'farmer') navigate('/farmer');
-        else navigate('/buyer');
+
+        if (data.user.role === 'farmer') {
+          navigate('/farmer');
+        } else if (data.user.role === 'admin') {
+          navigate('/admin');
+        } else {
+          navigate('/buyer');
+        }
       } else {
-        setMessage('Registration successful! Please sign in.');
+        setMessage({
+          text: 'Registration successful! You can now sign in with your credentials.',
+          type: 'success'
+        });
         setIsLogin(true);
       }
-    } catch (err) {
-      setMessage('Unable to connect to the backend server.');
+    } catch {
+      setMessage({
+        text: 'Unable to reach backend server. Please verify backend service is running on port 5000.',
+        type: 'error'
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div 
-      className="min-h-screen flex items-center justify-center p-4 bg-cover bg-center bg-no-repeat relative"
-      style={{ backgroundImage: "url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80')" }}
+    <div
+      className="min-h-[90vh] flex items-center justify-center p-4 bg-cover bg-center bg-no-repeat relative"
+      style={{
+        backgroundImage: "linear-gradient(rgba(6, 78, 59, 0.75), rgba(6, 78, 59, 0.85)), url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1920&q=80')"
+      }}
     >
-      
-      <div className="absolute inset-0 bg-emerald-950/40"></div>
-
-      <div className="relative z-10 w-full max-w-md bg-emerald-100/95 backdrop-blur-md rounded-2xl shadow-2xl p-8 border border-emerald-300">
+      <div className="relative z-10 w-full max-w-lg bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl p-6 sm:p-8 border border-emerald-200 my-8">
         
+        {/* Header */}
         <div className="text-center mb-6">
-          <h1 className="text-3xl font-extrabold text-emerald-900 tracking-tight">AgriLink</h1>
-          <p className="text-sm text-emerald-800 mt-1">Farmer-to-Market Direct Trade Platform</p>
+          <div className="inline-flex p-2.5 bg-emerald-100 rounded-2xl text-emerald-800 mb-2">
+            <Sprout size={32} />
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-emerald-950 tracking-tight">
+            AgriLink
+          </h1>
+          <p className="text-xs sm:text-sm text-emerald-800 mt-1">
+            {isLogin ? 'Sign in to access your direct marketplace account' : 'Join as a farmer or buyer today'}
+          </p>
         </div>
 
-        <div className="flex border-b border-emerald-300 mb-6">
+        {/* Tab Switcher */}
+        <div className="flex border-b border-gray-200 mb-6">
           <button
             type="button"
-            className={`w-1/2 py-2 text-sm font-semibold text-center border-b-2 transition ${
-              isLogin ? 'border-emerald-700 text-emerald-900' : 'border-transparent text-emerald-700 hover:text-emerald-900'
+            className={`w-1/2 py-2.5 text-sm font-bold text-center border-b-2 transition ${
+              isLogin ? 'border-emerald-700 text-emerald-900' : 'border-transparent text-gray-500 hover:text-gray-800'
             }`}
-            onClick={() => { setIsLogin(true); setMessage(''); }}
+            onClick={() => { setIsLogin(true); setMessage({ text: '', type: '' }); }}
           >
             Sign In
           </button>
           <button
             type="button"
-            className={`w-1/2 py-2 text-sm font-semibold text-center border-b-2 transition ${
-              !isLogin ? 'border-emerald-700 text-emerald-900' : 'border-transparent text-emerald-700 hover:text-emerald-900'
+            className={`w-1/2 py-2.5 text-sm font-bold text-center border-b-2 transition ${
+              !isLogin ? 'border-emerald-700 text-emerald-900' : 'border-transparent text-gray-500 hover:text-gray-800'
             }`}
-            onClick={() => { setIsLogin(false); setMessage(''); }}
+            onClick={() => { setIsLogin(false); setMessage({ text: '', type: '' }); }}
           >
-            Register
+            Create Account
           </button>
         </div>
 
+        {/* Feedback Alert */}
+        {message.text && (
+          <div
+            className={`p-3 rounded-xl mb-5 text-xs font-medium flex items-center space-x-2 ${
+              message.type === 'success'
+                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                : 'bg-red-50 text-red-700 border border-red-200'
+            }`}
+          >
+            {message.type === 'success' ? <CheckCircle size={16} /> : <AlertCircle size={16} />}
+            <span>{message.text}</span>
+          </div>
+        )}
+
+        {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           {!isLogin && (
             <>
               <div>
-                <label className="block text-xs font-semibold text-emerald-900 uppercase mb-1">Full Name</label>
+                <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">Full Name</label>
                 <input
                   type="text"
                   name="name"
@@ -108,83 +150,105 @@ export default function Login() {
                   value={formData.name}
                   onChange={handleChange}
                   placeholder="e.g. Kamal Perera"
-                  className="w-full px-3 py-2 border border-emerald-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white text-gray-800"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-emerald-900 uppercase mb-1">Account Role</label>
+                <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">Account Role</label>
                 <select
                   name="role"
                   value={formData.role}
                   onChange={handleChange}
-                  className="w-full px-3 py-2 border border-emerald-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white text-gray-800"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white"
                 >
-                  <option value="farmer">Farmer (Seller)</option>
-                  <option value="buyer">Buyer (Consumer / Wholesaler)</option>
+                  <option value="farmer">Farmer (Produce Seller)</option>
+                  <option value="buyer">Buyer (Consumer / Restaurant / Retailer)</option>
                 </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">Phone (Optional)</label>
+                  <input
+                    type="text"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    placeholder="e.g. +94 77 123 4567"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">District / Location</label>
+                  <input
+                    type="text"
+                    name="address"
+                    value={formData.address}
+                    onChange={handleChange}
+                    placeholder="e.g. Polonnaruwa"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white"
+                  />
+                </div>
               </div>
             </>
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-emerald-900 uppercase mb-1">Email Address</label>
+            <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">Email Address</label>
             <input
               type="email"
               name="email"
               required
               value={formData.email}
               onChange={handleChange}
-              placeholder="name@agrilink.com"
-              className="w-full px-3 py-2 border border-emerald-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white text-gray-800"
+              placeholder="e.g. farmer@agrilink.com"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-emerald-900 uppercase mb-1">Password</label>
+            <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">Password</label>
             <div className="relative">
               <input
-                type={showPassword ? "text" : "password"}
+                type={showPassword ? 'text' : 'password'}
                 name="password"
                 required
                 value={formData.password}
                 onChange={handleChange}
                 placeholder="••••••••"
-                className="w-full px-3 py-2 pr-10 border border-emerald-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white text-gray-800"
+                className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 flex items-center pr-3 text-emerald-700 hover:text-emerald-900 focus:outline-none"
+                className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-700 focus:outline-none"
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
           </div>
 
-          {isLogin && (
-            <div className="flex items-center justify-end -mt-2">
-              <a href="#" className="text-xs font-medium text-emerald-700 hover:text-emerald-900 hover:underline">
-                Forgot your password?
-              </a>
-            </div>
-          )}
-
           <button
             type="submit"
-            className="w-full py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-medium rounded-lg text-sm transition shadow-sm hover:shadow mt-2"
+            disabled={loading}
+            className="w-full py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-lg text-sm transition shadow-sm hover:shadow flex items-center justify-center space-x-2 disabled:opacity-50 mt-4"
           >
-            {isLogin ? 'Sign In' : 'Create Account'}
+            {loading ? (
+              <>
+                <Loader2 size={18} className="animate-spin" />
+                <span>Processing...</span>
+              </>
+            ) : (
+              <>
+                <span>{isLogin ? 'Sign In to AgriLink' : 'Register Account'}</span>
+                <ArrowRight size={16} />
+              </>
+            )}
           </button>
         </form>
 
-        {message && (
-          <div className={`mt-4 p-3 rounded-lg text-xs font-medium text-center ${
-            token ? 'bg-emerald-200 text-emerald-900' : 'bg-amber-100 text-amber-900'
-          }`}>
-            {message}
-          </div>
-        )}
       </div>
     </div>
   );

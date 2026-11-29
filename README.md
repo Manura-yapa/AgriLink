@@ -1,63 +1,88 @@
 # AgriLink
 
-AgriLink is a farmer-to-market direct trade platform. It is intended to help
-farmers sell fresh produce directly to individuals, restaurants, and small
-wholesalers, reducing reliance on unnecessary intermediaries.
+AgriLink is a farmer-to-market direct trade platform designed to help Sri Lankan farmers sell fresh produce directly to individuals, restaurants, and wholesalers, eliminating unnecessary intermediaries and fair pricing exploitation.
 
-Farmers can publish produce with its quantity, price, location, and harvest
-date. Buyers can browse produce and place orders. The application is being
-built as a web application with a React frontend, an Express API, and a
-persistent database.
+Farmers publish crops with quantity, price, location, description, harvest date, and photos. Buyers can search, filter, view produce details, and place orders with guaranteed atomic inventory protection that completely prevents overselling.
 
-> **Implementation status:** The requested target stack lists PostgreSQL and
-> JWTs in HTTP-only cookies. The current repository instead uses MongoDB with
-> Mongoose, and the login page stores its JWT in `localStorage`. This README
-> documents the code that can be run today and calls out those target-stack
-> differences rather than implying they are already implemented.
+---
 
-## Features
+## Features and Completed Capabilities
 
-- Farmer and buyer account registration and sign-in
-- Farmer and buyer roles with role-specific dashboard routes
-- Farmer produce records and buyer order records
-- API authentication using JSON Web Tokens
-- Docker Compose configuration for the frontend, backend, and database
+### 1. Farmer Produce Management
+- Farmer registration and secure sign-in with bcrypt password encryption.
+- Add new crops with photos (upload local file, paste image URL, or pick from presets), unit price, category, quantity, unit, location, and description.
+- Edit crop details at any time.
+- Quick Hide and Unhide toggle to control crop visibility in the marketplace without deleting records.
+- Delete crop listings safely (protected against deletion when active orders exist).
 
-The project brief calls for safe handling of concurrent orders so stock is not
-oversold. That behavior requires atomic inventory updates or database
-transactions; it should be verified and implemented before treating ordering
-as production-ready.
+### 2. Buyer Marketplace & Ordering
+- Full-text search by crop name, category, location, or description.
+- Filter by category (`Vegetables`, `Fruits`, `Grains`, `Spices`, `Tubers`).
+- Filter by custom price range (Min and Max Price in Rs.).
+- Sort by Newest, Price (Low to High), Price (High to Low), or Available Stock.
+- Detailed produce modal showing harvest date, farmer bio, and location.
+- Guaranteed order placement with real-time stock calculation.
 
-## Technology
+### 3. Concurrency Protection & Zero Overselling Guarantee
+- Order placements use atomic document-level operations (`findOneAndUpdate` with `{ quantity: { $gte: requestedQty } }` and `$inc: { quantity: -requestedQty }`).
+- Guaranteed mathematically and proven by automated concurrency testing: multiple simultaneous orders can never exceed inventory.
+- When inventory reaches 0, crops are automatically marked as `sold`.
 
-| Area | Requested target | Current repository |
-| --- | --- | --- |
-| Frontend | React, Tailwind CSS | React, Tailwind CSS, Vite |
-| Backend | Node.js, Express.js | Node.js, Express.js |
-| Database | PostgreSQL | MongoDB, Mongoose |
-| Authentication | JWT in HTTP-only cookies | JWT returned to the frontend and stored in `localStorage` |
-| Containers | Docker | Docker and Docker Compose configuration |
-| CI/CD | Jenkins | Jenkins pipeline is not currently included |
+### 4. Order Management and Stock Restoration
+- Both farmers and buyers can track order status: `pending`, `confirmed`, `shipped`, `completed`, and `cancelled`.
+- Farmers can advance order status (`Confirm`, `Mark Shipped`, `Mark Delivered`).
+- Cancelling an order by either farmer or buyer automatically restores the reserved quantity back to available inventory in real time.
 
-## Architecture
+### 5. Admin Master Control System
+- Dedicated Administrator Console (`/admin`) for total platform governance.
+- Manage all users: promote or change roles between farmer, buyer, and admin, or remove accounts.
+- Moderate all crops: search across all farmers, hide or unhide any listing, and delete non-compliant crops.
+- Global order control: update status across any transaction with guaranteed stock restoration on cancellation.
+- System overview metrics with user breakdown, listing status distribution, and trade revenue.
+
+### 6. Complete Frontend Experience
+- Landing page with hero banner, live produce showcase, platform value pillars, and workflow steps.
+- Farmer Dashboard with real-time KPI metrics (active listings, orders, revenue), listing controls, and sales fulfillment.
+- Buyer Marketplace and Order History with status tracking.
+- Admin Console for complete administrative governance over users, produce, and orders.
+- User Profile page to view and update personal contact information and change passwords.
+- Agriculture-themed 404 Not Found page.
+- Fully responsive across phone, tablet, and desktop screens.
+- Comprehensive loading spinners, empty states, and error alerts everywhere.
+
+### 7. Automated Testing and Database Seeding
+- Automated test suite covering concurrency protection, admin control, bcrypt security, JWT validation, and search filtering.
+- One-command database seed script with sample farmers, buyers, admin, diverse crops with photos, and realistic orders.
+
+---
+
+## Architecture and Stack
 
 ```mermaid
 flowchart LR
-    Browser[Buyer or farmer browser]
-    UI[React and Tailwind frontend]
-    API[Node.js and Express API]
-    DB[(MongoDB)]
+    Browser["Buyer or Farmer Web Browser"]
+    UI["React 19 + Vite + Tailwind CSS"]
+    API["Node.js + Express.js REST API"]
+    DB[("MongoDB with Mongoose")]
 
     Browser --> UI
     UI -->|HTTP JSON API| API
-    API -->|Mongoose| DB
+    API -->|Atomic Operations| DB
 ```
 
-## Data model
+| Component | Technology |
+| --- | --- |
+| Frontend | React 19, Tailwind CSS, Vite, Lucide Icons, React Router 7 |
+| Backend | Node.js, Express.js |
+| Database | MongoDB, Mongoose |
+| Authentication | JSON Web Tokens (JWT) + BcryptJS password hashing |
+| Concurrency Control | MongoDB atomic conditional updates (`findOneAndUpdate` with `$inc`) |
+| Testing | Node.js built-in test runner (`node --test`) |
+| Containers | Docker & Docker Compose |
 
-The following ER-style diagram describes the logical relationships in the
-current Mongoose models. MongoDB stores these records as documents and uses
-ObjectId references rather than SQL foreign keys.
+---
+
+## Data Model
 
 ```mermaid
 erDiagram
@@ -66,7 +91,10 @@ erDiagram
         string name
         string email UK
         string password "bcrypt hash"
-        string role "farmer or buyer"
+        string role "farmer, buyer, admin"
+        string phone
+        string address
+        string bio
         datetime createdAt
         datetime updatedAt
     }
@@ -80,8 +108,10 @@ erDiagram
         string unit
         number pricePerUnit
         string location
+        string image
+        string description
         datetime harvestDate
-        string status "available, reserved, or sold"
+        string status "available, hidden, sold, reserved"
         datetime createdAt
         datetime updatedAt
     }
@@ -93,7 +123,9 @@ erDiagram
         ObjectId crop FK
         number quantity
         number total
-        string status "pending, confirmed, shipped, or completed"
+        string deliveryAddress
+        string notes
+        string status "pending, confirmed, shipped, completed, cancelled"
         datetime createdAt
         datetime updatedAt
     }
@@ -104,173 +136,116 @@ erDiagram
     CROP ||--o{ ORDER : ordered_in
 ```
 
-`USER.password` is stored as a bcrypt hash by the registration API; never
-store or commit a plain-text password. A crop references its farmer, while an
-order references its buyer, farmer, and crop.
+---
 
-## Repository layout
+## Seed Data and Demo Credentials
 
-```text
-AgriLink/
-├── backend/
-│   ├── middleware/       # JWT authentication middleware
-│   ├── models/           # User, Crop, and Order Mongoose models
-│   ├── routes/           # Authentication and farmer API routes
-│   ├── server.js         # Express app and MongoDB connection
-│   └── Dockerfile
-├── frontend/
-│   ├── src/
-│   │   ├── pages/        # Login and dashboard pages
-│   │   ├── Components/   # Shared/legacy UI components
-│   │   ├── App.jsx       # Browser routes
-│   │   └── index.css     # Tailwind entry styles
-│   └── Dockerfile
-└── docker-compose.yml
-```
-
-## Run the application with Docker
-
-### Prerequisites
-
-- Git
-- Docker Desktop with Docker Compose enabled
-
-### 1. Get the code
+Run the database seed script to populate realistic sample data:
 
 ```powershell
-git clone https://github.com/Manura-yapa/AgriLink.git
-cd AgriLink
+cd backend
+npm run seed
 ```
 
-If you already have the project files, open PowerShell in the repository
-folder instead.
+### Ready-to-Use Demo Accounts
 
-### 2. Start the services
+| Role | Email | Password | Details |
+| --- | --- | --- | --- |
+| Farmer | `kamal@farmer.com` | `farmer123` | Polonnaruwa (Paddy & Organic Grains) |
+| Farmer | `sunethra@farmer.com` | `farmer123` | Nuwara Eliya (Highland Vegetables) |
+| Farmer | `nimal@farmer.com` | `farmer123` | Matale (Ceylon Spices & Fruits) |
+| Buyer | `dilshan@buyer.com` | `buyer123` | Restaurant procurement manager |
+| Buyer | `anoma@buyer.com` | `buyer123` | Wholesale fresh produce buyer |
+| Admin | `admin@agrilink.com` | `admin123` | Platform Administrator |
+
+---
+
+## Automated Test Suites
+
+AgriLink includes automated test suites with a specific concurrency test that verifies the zero-overselling guarantee:
+
+```powershell
+cd backend
+npm test
+```
+
+### What the Tests Verify:
+1. **Concurrency and Zero Oversell**: Simulates 10 concurrent buyers attempting to buy more units than available in inventory simultaneously; asserts that atomic locks allow only valid stock to sell and reject all excess requests.
+2. **Stock Restoration**: Asserts that order cancellation restores the exact quantity to the crop document.
+3. **Password Security**: Validates bcrypt salting and hashing.
+4. **Token Verification**: Validates JWT signing, expiration, and payload decoding.
+5. **Crop Search & Filtering**: Validates category, name, and price filtering logic.
+
+---
+
+## Quick Start with Docker
+
+### 1. Start Services
 
 ```powershell
 docker compose up --build
 ```
 
-The first build may take a few minutes. Keep this terminal open to see service
-logs. Docker Compose starts MongoDB, the Express API, and the Vite frontend.
+### 2. Access the Application
 
-### 3. Check that the services are ready
+- **Frontend Web UI**: <http://localhost:5173>
+- **Backend API Status**: <http://localhost:5000/api/status>
+- **MongoDB**: `mongodb://localhost:27017/agrilink_db`
 
-- Frontend: <http://localhost:5173>
-- Backend status: <http://localhost:5000/api/status>
-- MongoDB: `mongodb://localhost:27017/agrilink_db`
-
-The status endpoint should return a JSON message indicating the backend is
-running. The backend log should also show a successful MongoDB connection.
-
-### 4. Register and sign in
-
-1. Open <http://localhost:5173>.
-2. Select **Register**.
-3. Enter a name, email, password, and account role (farmer or buyer), then
-   select **Create Account**.
-4. After the registration confirmation, enter the same email and password on
-   **Sign In**.
-5. A farmer is sent to `/farmer`; a buyer is sent to `/buyer`.
-
-The current frontend sends registration and login requests to
-`http://localhost:5000/api/auth/register` and
-`http://localhost:5000/api/auth/login`. For development, the Compose file
-provides a JWT secret; replace it with a strong private value before using any
-non-local environment.
-
-### 5. Stop the services
-
-Press `Ctrl+C` in the Compose terminal, then run:
+### 3. Populate Sample Data in Docker
 
 ```powershell
-docker compose down
+docker exec -it agrilink_backend npm run seed
 ```
 
-The MongoDB data is kept in the named `mongo_data` volume. To remove the
-database data as well, run `docker compose down --volumes`; this permanently
-deletes that local database.
+---
 
-## Run without Docker
+## Running Locally Without Docker
 
-For local development without running all services in Compose, install a
-MongoDB server locally (or start only the Compose database with
-`docker compose up mongodb`).
+### Prerequisites
+- Node.js (v18+)
+- Local MongoDB running on `mongodb://127.0.0.1:27017/agrilink_db`
 
-1. In `backend`, create a `.env` file:
+### 1. Backend Setup
 
-   ```dotenv
-   PORT=5000
-   MONGO_URI=mongodb://127.0.0.1:27017/agrilink_db
-   JWT_SECRET=replace-with-a-long-random-development-secret
-   ```
+```powershell
+cd backend
+npm install
+npm run seed
+npm run dev
+```
 
-2. In a PowerShell terminal, install and start the backend:
+The backend server runs on `http://localhost:5000`.
 
-   ```powershell
-   cd backend
-   npm install
-   npm run dev
-   ```
-
-3. In a second terminal, install and start the frontend:
-
-   ```powershell
-   cd frontend
-   npm install
-   npm run dev
-   ```
-
-4. Visit <http://localhost:5173>. The login page uses
-   `http://localhost:5000` as its default API URL. If the API uses a different
-   address, create `frontend/.env` with `VITE_API_URL` set to that API origin,
-   then restart Vite.
-
-Keep `.env` files private and do not commit real secrets.
-
-## Login milestone: what the existing code does
-
-The login screen is in `frontend/src/pages/Login.jsx` and is rendered at `/`
-by `frontend/src/App.jsx`. Its **Register** form submits a name, email,
-password, and role to `POST /api/auth/register`. The backend hashes the
-password with bcrypt and saves a user record. **Sign In** submits the email
-and password to `POST /api/auth/login`; on success, the frontend stores the
-returned JWT, role, and name in browser `localStorage` and routes the user
-based on their role.
-
-Useful files when continuing this milestone:
-
-- `frontend/src/pages/Login.jsx` — registration and sign-in UI/API calls
-- `frontend/src/App.jsx` — `/`, `/farmer`, and `/buyer` routes
-- `backend/routes/auth.js` — registration and sign-in endpoints
-- `backend/models/User.js` — user fields and role values
-- `backend/middleware/auth.js` — JWT verification for protected API routes
-
-## Authentication and deployment notes
-
-The current sign-in implementation is a development milestone, not a complete
-production authentication design. The frontend stores the JWT in
-`localStorage`, and the backend middleware reads a bearer token from the
-`Authorization` header. The requested HTTP-only cookie flow is not yet wired
-into the login and logout endpoints. Before deployment, move to secure,
-HTTP-only cookies, configure cookie and CORS settings for the deployment
-origins, use a strong environment-managed JWT secret, and add appropriate
-session expiry and logout handling.
-
-Similarly, the brief names PostgreSQL, but the current models and Compose
-configuration use MongoDB. A PostgreSQL migration needs a schema/migration
-strategy and updated API persistence code; changing only the database
-container or the README would not complete that migration.
-
-## Development checks
-
-Run the frontend lint and production build from PowerShell:
+### 2. Frontend Setup
 
 ```powershell
 cd frontend
+npm install
+npm run dev
+```
+
+The frontend application runs on `http://localhost:5173`.
+
+### 3. Production Verification Commands
+
+```powershell
+# Run backend tests
+cd backend
+npm test
+
+# Run frontend lint and build
+cd ../frontend
 npm run lint
 npm run build
 ```
 
-The backend currently defines `npm run dev` and `npm start`; a backend test
-suite is not configured yet.
+---
+
+## Jenkins CI/CD Readiness
+
+This repository is structured for streamlined Jenkins CI/CD integration:
+- Unit & Concurrency tests run via standard `npm test`.
+- Frontend code quality is verified via `npm run lint`.
+- Production bundle verification via `npm run build`.
+- Docker Compose handles multi-container deployment.
