@@ -24,11 +24,14 @@ router.post('/register', async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
+    // Public registration only allows farmer or buyer
+    const assignedRole = role === 'farmer' ? 'farmer' : 'buyer';
+
     user = new User({
       name: name.trim(),
       email: normalizedEmail,
       password: hashedPassword,
-      role: role || 'buyer',
+      role: assignedRole,
       phone: phone || '',
       address: address || ''
     });

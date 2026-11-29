@@ -164,7 +164,6 @@ export default function Login() {
                 >
                   <option value="farmer">Farmer (Produce Seller)</option>
                   <option value="buyer">Buyer (Consumer / Restaurant / Retailer)</option>
-                  <option value="admin">System Administrator</option>
                 </select>
               </div>
 
