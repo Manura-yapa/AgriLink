@@ -33,17 +33,25 @@ Farmers publish crops with quantity, price, location, description, harvest date,
 - Farmers can advance order status (`Confirm`, `Mark Shipped`, `Mark Delivered`).
 - Cancelling an order by either farmer or buyer automatically restores the reserved quantity back to available inventory in real time.
 
-### 5. Complete Frontend Experience
+### 5. Admin Master Control System
+- Dedicated Administrator Console (`/admin`) for total platform governance.
+- Manage all users: promote or change roles between farmer, buyer, and admin, or remove accounts.
+- Moderate all crops: search across all farmers, hide or unhide any listing, and delete non-compliant crops.
+- Global order control: update status across any transaction with guaranteed stock restoration on cancellation.
+- System overview metrics with user breakdown, listing status distribution, and trade revenue.
+
+### 6. Complete Frontend Experience
 - Landing page with hero banner, live produce showcase, platform value pillars, and workflow steps.
 - Farmer Dashboard with real-time KPI metrics (active listings, orders, revenue), listing controls, and sales fulfillment.
 - Buyer Marketplace and Order History with status tracking.
+- Admin Console for complete administrative governance over users, produce, and orders.
 - User Profile page to view and update personal contact information and change passwords.
 - Agriculture-themed 404 Not Found page.
 - Fully responsive across phone, tablet, and desktop screens.
 - Comprehensive loading spinners, empty states, and error alerts everywhere.
 
-### 6. Automated Testing and Database Seeding
-- Automated test suite covering concurrency protection, bcrypt security, JWT validation, and search filtering.
+### 7. Automated Testing and Database Seeding
+- Automated test suite covering concurrency protection, admin control, bcrypt security, JWT validation, and search filtering.
 - One-command database seed script with sample farmers, buyers, admin, diverse crops with photos, and realistic orders.
 
 ---
@@ -149,8 +157,6 @@ npm run seed
 | Buyer | `dilshan@buyer.com` | `buyer123` | Restaurant procurement manager |
 | Buyer | `anoma@buyer.com` | `buyer123` | Wholesale fresh produce buyer |
 | Admin | `admin@agrilink.com` | `admin123` | Platform Administrator |
-
-*Tip: The Sign In page also provides single-click "Instant Demo Logins" buttons for instant testing.*
 
 ---
 

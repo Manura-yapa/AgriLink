@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Sprout, Menu, X, User, LogOut, ShoppingBasket, Package, Home } from 'lucide-react';
+import { Sprout, Menu, X, User, LogOut, ShoppingBasket, Package, Home, Shield } from 'lucide-react';
 
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -70,6 +70,18 @@ export default function Navbar() {
               >
                 <Package size={16} />
                 <span>Farmer Portal</span>
+              </Link>
+            )}
+
+            {role === 'admin' && (
+              <Link
+                to="/admin"
+                className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition ${
+                  isActive('/admin') ? 'bg-purple-800 text-purple-200 shadow-sm' : 'text-purple-200 bg-purple-900/60 hover:bg-purple-800'
+                }`}
+              >
+                <Shield size={16} />
+                <span>Admin Console</span>
               </Link>
             )}
 
@@ -150,6 +162,17 @@ export default function Navbar() {
             >
               <Package size={18} />
               <span>Farmer Portal</span>
+            </Link>
+          )}
+
+          {role === 'admin' && (
+            <Link
+              to="/admin"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center space-x-2 py-2 text-base font-medium text-purple-200 hover:text-white"
+            >
+              <Shield size={18} />
+              <span>Admin Console</span>
             </Link>
           )}
 

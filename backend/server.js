@@ -33,6 +33,7 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/farmer', require('./routes/farmer'));
 app.use('/api/crops', require('./routes/crops'));
 app.use('/api/orders', require('./routes/orders'));
+app.use('/api/admin', require('./routes/admin'));
 
 app.get('/api/status', (req, res) => {
   res.json({

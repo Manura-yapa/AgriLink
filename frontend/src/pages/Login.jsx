@@ -23,39 +23,6 @@ export default function Login() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleDemoFill = (roleType) => {
-    setMessage({ text: '', type: '' });
-    setIsLogin(true);
-    if (roleType === 'farmer') {
-      setFormData({
-        name: 'Kamal Perera',
-        email: 'kamal@farmer.com',
-        password: 'farmer123',
-        role: 'farmer',
-        phone: '',
-        address: ''
-      });
-    } else if (roleType === 'buyer') {
-      setFormData({
-        name: 'Dilshan Silva',
-        email: 'dilshan@buyer.com',
-        password: 'buyer123',
-        role: 'buyer',
-        phone: '',
-        address: ''
-      });
-    } else if (roleType === 'admin') {
-      setFormData({
-        name: 'Admin',
-        email: 'admin@agrilink.com',
-        password: 'admin123',
-        role: 'admin',
-        phone: '',
-        address: ''
-      });
-    }
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage({ text: '', type: '' });
@@ -90,6 +57,8 @@ export default function Login() {
 
         if (data.user.role === 'farmer') {
           navigate('/farmer');
+        } else if (data.user.role === 'admin') {
+          navigate('/admin');
         } else {
           navigate('/buyer');
         }
@@ -280,36 +249,6 @@ export default function Login() {
             )}
           </button>
         </form>
-
-        {/* Demo Account Quick-Fill Buttons */}
-        <div className="mt-6 pt-5 border-t border-gray-200">
-          <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider text-center mb-2">
-            Instant Demo Logins
-          </p>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => handleDemoFill('farmer')}
-              className="py-1.5 px-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold rounded-lg border border-emerald-200 transition text-center"
-            >
-              Demo Farmer
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDemoFill('buyer')}
-              className="py-1.5 px-2 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-semibold rounded-lg border border-blue-200 transition text-center"
-            >
-              Demo Buyer
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDemoFill('admin')}
-              className="py-1.5 px-2 bg-purple-50 hover:bg-purple-100 text-purple-800 text-xs font-semibold rounded-lg border border-purple-200 transition text-center"
-            >
-              Demo Admin
-            </button>
-          </div>
-        </div>
 
       </div>
     </div>
