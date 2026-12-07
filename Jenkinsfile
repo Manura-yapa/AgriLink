@@ -1,5 +1,5 @@
 pipeline {
-    agent any
+    agent { label 'rootless-docker' }
 
     environment {
         BACKEND_REPO  = 'agrilink-backend'

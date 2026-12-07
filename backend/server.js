@@ -6,13 +6,9 @@ const mongoose = require('mongoose');
 
 const app = express();
 
+// Reflect request origin so both localhost (PC1) and LAN clients (PC2/laptop) work
 app.use(cors({
-  origin: [
-    'http://localhost:5173',
-    'http://localhost:5174',
-    'http://127.0.0.1:5173',
-    'http://127.0.0.1:5174'
-  ],
+  origin: true,
   credentials: true
 }));
 
