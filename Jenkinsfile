@@ -65,6 +65,43 @@ pipeline {
                 }
             }
         }
+
+             stage('Deploy to AWS') {
+         steps {
+             withCredentials([
+                 usernamePassword(
+                     credentialsId: 'dockerhub-creds',
+                     usernameVariable: 'DH_USER',
+                     passwordVariable: 'DH_PASS'
+                 ),
+                 sshUserPrivateKey(
+                     credentialsId: 'aws-ec2-ssh',
+                     keyFileVariable: 'SSH_KEY',
+                     usernameVariable: 'SSH_USER'
+                 ),
+                 string(
+                     credentialsId: 'aws-ec2-ip',
+                     variable: 'EC2_IP'
+                 )
+             ]) {
+                 sh '''
+                     set -e
+                     chmod 600 "$SSH_KEY"
+                     scp -i "$SSH_KEY" -o StrictHostKeyChecking=no \
+                         docker-compose.hub.yml "$SSH_USER@$EC2_IP:~/docker-compose.hub.yml"
+
+                     ssh -i "$SSH_KEY" -o StrictHostKeyChecking=no "$SSH_USER@$EC2_IP" \
+                         "DOCKERHUB_USER=$DH_USER VITE_API_URL=http://$EC2_IP:5000 docker compose -f ~/docker-compose.hub.yml pull && DOCKERHUB_USER=$DH_USER VITE_API_URL=http://$EC2_IP:5000 docker compose -f ~/docker-compose.hub.yml up -d"
+                 '''
+             }
+         }
+     }
+
+
+
+
+
+
     }
 
     post {
